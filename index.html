@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sari-Sari Store | Food Inventory</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">S</span><div><strong>Sari-Sari Store</strong><small>FOOD INVENTORY SYSTEM</small></div></div>
+    <span class="top-note">Local inventory</span>
+  </header>
+  <main>
+    <section class="intro"><div><p class="eyebrow">STORE MANAGEMENT</p><h1>Food inventory</h1><p>Manage your products, monitor stock, and keep your shelves ready.</p></div></section>
+    <section class="stats" aria-label="Inventory summary">
+      <div class="stat"><span>Products</span><strong id="totalProducts">0</strong><small>Unique items</small></div>
+      <div class="stat"><span>Units in stock</span><strong id="totalStock">0</strong><small>Across all products</small></div>
+      <div class="stat"><span>Low / out of stock</span><strong id="lowStock">0</strong><small>5 units or fewer</small></div>
+      <div class="stat"><span>Retail stock value</span><strong id="totalValue">₱0.00</strong><small>Price × quantity</small></div>
+    </section>
+    <div class="workspace">
+      <section class="panel form-panel">
+        <h2 id="formTitle">Add product</h2><p class="muted">Enter the details of your food item.</p>
+        <form id="productForm">
+          <label for="name">Product name</label><input id="name" required maxlength="100" placeholder="e.g. Lucky Me Pancit Canton">
+          <label for="category">Category</label><select id="category"><option>Snacks</option><option>Instant Noodles</option><option>Canned Goods</option><option>Beverages</option><option>Rice & Grains</option><option>Condiments</option><option>Others</option></select>
+          <div class="field-row"><div><label for="quantity">Quantity</label><input id="quantity" type="number" min="0" max="1000000" step="1" required placeholder="0"></div><div><label for="price">Selling price (₱)</label><input id="price" type="number" min="0" max="1000000" step="0.01" required placeholder="0.00"></div></div>
+          <label for="expiry">Expiry date <span class="optional">(optional)</span></label><input id="expiry" type="date">
+          <button type="submit" id="saveButton" class="primary">+ Add product</button>
+          <button type="button" id="cancelButton" class="secondary" hidden>Cancel editing</button>
+        </form>
+      </section>
+      <section class="panel inventory-panel">
+        <div class="inventory-heading"><div><h2>Product list</h2><p class="muted">View and update available products.</p></div></div>
+        <div class="filters"><input id="search" type="search" placeholder="Search products..." aria-label="Search products"><select id="stockFilter" aria-label="Filter by stock"><option value="all">All stock</option><option value="low">Low / out of stock</option><option value="expired">Expired</option></select></div>
+        <div class="table-wrap"><table><thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead><tbody id="productList"></tbody></table></div>
+        <p id="emptyMessage" class="empty" hidden>No products found. Add a product or change your filters.</p>
+        <p class="table-note">Stock − / + adjusts one unit at a time. Use Edit for larger changes.</p>
+      </section>
+    </div>
+    <p id="message" role="status" class="message" hidden></p>
+    <footer>Food Inventory System · Records are saved in this browser.</footer>
+  </main>
+</body>
+</html>

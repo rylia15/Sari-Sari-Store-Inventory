@@ -1,1 +1,18 @@
-# Sari-Sari-Store-Inventory
+# Sari-Sari Store Food Inventory
+
+A simple inventory system built with HTML, CSS, and vanilla JavaScript. No npm packages, database server, or internet connection required.
+
+## Run
+1. Open the folder in VS Code.
+2. Open index.html in a web browser (or use VS Code Live Server).
+
+## Features
+- Add, edit, and delete food products.
+- Track quantity, selling price in Philippine pesos, category, and optional expiry date.
+- Adjust stock one unit at a time with + and −.
+- Search by product name or category; filter low/out-of-stock and expired items.
+- Dashboard shows total products, units, low/out-of-stock products and retail stock value (including expired items still recorded).
+- Low stock threshold: 5 units or fewer.
+- Records persist in localStorage in the same browser/profile and URL origin. File URL storage behavior can vary; Live Server is recommended for consistent storage.
+
+This is a single-browser inventory, not a sales or profit tracker. It has no cloud backup, accounts, or multi-device synchronization. Clearing browser data may remove inventory. For items with different expiry dates, add separate product entries.
