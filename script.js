@@ -56,11 +56,49 @@ function getStatus(product) {
     return ['In stock', ''];
 }
 
+function hasCost(product) {
+    return Number.isFinite(product.cost) && product.cost >= 0;
+}
+
+function cents(value) {
+    return Math.round(value * 100);
+}
+
+function profitCents(product) {
+    return cents(product.price) - cents(product.cost);
+}
+
+function showProfit(element, amount) {
+    element.textContent = currency.format(amount / 100);
+    element.classList.toggle('negative', amount < 0);
+    element.classList.toggle('positive', amount > 0);
+}
+
+function updateProfitPreview() {
+    const cost = $('cost').valueAsNumber;
+    const price = $('price').valueAsNumber;
+    const preview = $('profitPreview');
+    if (!Number.isFinite(cost) || !Number.isFinite(price) || cost < 0 || price < 0) {
+        preview.textContent = '—';
+        preview.classList.toggle('negative', false);
+        preview.classList.toggle('positive', false);
+        return;
+    }
+    showProfit(preview, cents(price) - cents(cost));
+}
+
 function updateSummary() {
     $('totalProducts').textContent = products.length;
     $('totalStock').textContent = products.reduce((sum, p) => sum + p.quantity, 0).toLocaleString();
     $('lowStock').textContent = products.filter(p => p.quantity <= LOW_STOCK_LIMIT).length;
-    $('totalValue').textContent = currency.format(products.reduce((sum, p) => sum + Math.round(p.price * 100) * p.quantity, 0) / 100);
+    $('totalValue').textContent = currency.format(products.reduce((sum, p) => sum + cents(p.price) * p.quantity, 0) / 100);
+    const known = products.filter(hasCost);
+    const missingCost = products.filter(p => !hasCost(p) && p.quantity > 0).length;
+    const missingProfit = products.filter(p => !hasCost(p) && p.quantity > 0 && !isExpired(p)).length;
+    $('totalCost').textContent = currency.format(known.reduce((sum, p) => sum + cents(p.cost) * p.quantity, 0) / 100);
+    showProfit($('totalProfit'), known.filter(p => !isExpired(p)).reduce((sum, p) => sum + profitCents(p) * p.quantity, 0));
+    $('costNote').textContent = missingCost ? `Known costs only · ${missingCost} item(s) need original price` : 'Original price × quantity';
+    $('profitNote').textContent = missingProfit ? `Partial total · ${missingProfit} item(s) need original price` : 'Unexpired stock only · before expenses';
 }
 
 function cell(row, value) {
@@ -105,7 +143,16 @@ function renderProducts() {
         category.textContent = product.category;
         nameCell.append(name, category);
         cell(row, product.quantity);
+        cell(row, hasCost(product) ? currency.format(product.cost) : '—');
         cell(row, currency.format(product.price));
+        const unitProfit = cell(row, '—');
+        const stockProfit = cell(row, '—');
+        if (hasCost(product)) {
+            showProfit(unitProfit, profitCents(product));
+            showProfit(stockProfit, isExpired(product) ? 0 : profitCents(product) * product.quantity);
+        } else if (isExpired(product) || product.quantity === 0) {
+            showProfit(stockProfit, 0);
+        }
         cell(row, product.expiry || '—');
         const [status, statusClass] = getStatus(product);
         const pill = document.createElement('span');
@@ -129,6 +176,7 @@ function renderProducts() {
 function resetForm() {
     editingId = null;
     form.reset();
+    updateProfitPreview();
     $('formTitle').textContent = 'Add product';
     $('saveButton').textContent = '+ Add product';
     $('cancelButton').hidden = true;
@@ -140,10 +188,11 @@ form.addEventListener('submit', event => {
     const category = $('category').value;
     const quantity = $('quantity').valueAsNumber;
     const price = $('price').valueAsNumber;
+    const cost = $('cost').valueAsNumber;
     const expiry = $('expiry').value;
 
-    if (!name || !Number.isInteger(quantity) || quantity < 0 || quantity > 1000000 || !Number.isFinite(price) || price < 0 || price > 1000000) {
-        notify('Please enter a valid product name, quantity, and price.', true);
+    if (!name || !Number.isInteger(quantity) || quantity < 0 || quantity > 1000000 || !Number.isFinite(price) || price < 0 || price > 1000000 || !Number.isFinite(cost) || cost < 0 || cost > 1000000) {
+        notify('Please enter a valid product name, quantity, original price, and selling price.', true);
         return;
     }
 
@@ -151,10 +200,10 @@ form.addEventListener('submit', event => {
     if (updating) {
         const product = products.find(p => p.id === editingId);
         if (!product) { resetForm(); return; }
-        Object.assign(product, { name, category, quantity, price, expiry });
+        Object.assign(product, { name, category, quantity, price, cost, expiry });
     } else {
         const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
-        products.push({ id, name, category, quantity, price, expiry });
+        products.push({ id, name, category, quantity, price, cost, expiry });
     }
     saveProducts(updating ? 'Product updated.' : 'Product added.');
     resetForm();
@@ -169,6 +218,8 @@ function editProduct(id) {
     $('category').value = product.category;
     $('quantity').value = product.quantity;
     $('price').value = product.price;
+    $('cost').value = hasCost(product) ? product.cost : '';
+    updateProfitPreview();
     $('expiry').value = product.expiry;
     $('formTitle').textContent = 'Edit product';
     $('saveButton').textContent = 'Save changes';
@@ -194,6 +245,8 @@ function deleteProduct(id) {
     renderProducts();
 }
 
+$('cost').addEventListener('input', updateProfitPreview);
+$('price').addEventListener('input', updateProfitPreview);
 $('cancelButton').addEventListener('click', resetForm);
 $('search').addEventListener('input', renderProducts);
 $('stockFilter').addEventListener('change', renderProducts);
